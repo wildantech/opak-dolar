@@ -1,0 +1,68 @@
+name: Build Flutter APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Create Android platform files if missing
+        run: flutter create . --platforms=android --org com.opakdolar --project-name opak_dolar
+
+      - name: Decode google-services.json from GitHub Secret if present
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json
+            echo "Applied google-services.json from GitHub Secret."
+          else
+            echo "No GOOGLE_SERVICES_JSON_B64 secret set; running with local/polling notifications."
+          fi
+
+      - name: Apply Opak Dolar Launcher Icons
+        run: |
+          for size_dir in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
+            dir="${size_dir%%:*}"
+            px="${size_dir##*:}"
+            mkdir -p "android/app/src/main/res/$dir"
+            python3 -c "from PIL import Image; im=Image.open('assets/logo_opak_dolar.png').convert('RGB').resize(($px,$px)); im.save('android/app/src/main/res/$dir/ic_launcher.png')"
+          done
+
+      - name: Ensure Internet & Notification Permissions in AndroidManifest
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"\/>\n    <application/' "$MANIFEST"
+          fi
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Opak-Dolar-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
