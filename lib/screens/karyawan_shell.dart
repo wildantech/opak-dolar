@@ -444,7 +444,7 @@ class _KaryawanShellState extends State<KaryawanShell> {
               ),
             ),
           ),
-        ),
+        },
       ),
     );
   }
