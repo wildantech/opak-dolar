@@ -30,6 +30,10 @@ jobs:
           rm -rf android
           flutter create . --platforms=android --org com.opakdolar --project-name opak_dolar
 
+      - name: Add Internet Permission to AndroidManifest.xml
+        run: |
+          sed -i 's/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android">/<manifest xmlns:android="http:\/\/schemas.android.com\/apk\/res\/android">\n    <uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" \/>/g' android/app/src/main/AndroidManifest.xml
+
       - name: Upgrade Android Gradle Plugin & Gradle Wrapper
         run: |
           sed -i 's/com.android.application" version "7.3.0"/com.android.application" version "8.3.2"/g' android/settings.gradle
