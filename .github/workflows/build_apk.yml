@@ -41,11 +41,22 @@ jobs:
 
       - name: Apply Opak Dolar Launcher Icons
         run: |
+          pip install --break-system-packages Pillow || pip install Pillow || true
           for size_dir in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
             dir="${size_dir%%:*}"
             px="${size_dir##*:}"
             mkdir -p "android/app/src/main/res/$dir"
-            python3 -c "from PIL import Image; im=Image.open('assets/logo_opak_dolar.png').convert('RGB').resize(($px,$px)); im.save('android/app/src/main/res/$dir/ic_launcher.png')"
+            python3 -c "
+try:
+    from PIL import Image
+    im = Image.open('assets/logo_opak_dolar.png').convert('RGB').resize(($px, $px))
+    im.save('android/app/src/main/res/$dir/ic_launcher.png')
+except Exception as e:
+    print('Fallback icon copy:', e)
+"
+            if [ ! -f "android/app/src/main/res/$dir/ic_launcher.png" ]; then
+              cp assets/logo_opak_dolar.png "android/app/src/main/res/$dir/ic_launcher.png"
+            fi
           done
 
       - name: Ensure Internet & Notification Permissions in AndroidManifest
