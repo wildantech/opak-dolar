@@ -50,10 +50,10 @@ jobs:
 try:
     from PIL import Image
     im = Image.open('assets/logo_opak_dolar.png').convert('RGB').resize(($px, $px))
-    im.save('android/app/src/main/res/$dir/ic_launcher.png')
+    im.save('android/app/src/main/res/$dir/ic_launcher.png')"
 except Exception as e:
     print('Fallback icon copy:', e)
-"
+
             if [ ! -f "android/app/src/main/res/$dir/ic_launcher.png" ]; then
               cp assets/logo_opak_dolar.png "android/app/src/main/res/$dir/ic_launcher.png"
             fi
